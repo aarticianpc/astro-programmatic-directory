@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import StateCard from '../components/StateCard.astro';
+import JsonLd from '../components/JsonLd.astro';
+import { states, getParksByStateCode } from '../lib/data';
+
+const sortedStates = [...states].sort((a, b) => a.name.localeCompare(b.name));
+
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? '';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'US States',
+  description:
+    'All fifty US states, each linking to its national parks. Pages are generated at build time from a Zod-validated dataset.',
+  numberOfItems: sortedStates.length,
+  itemListElement: sortedStates.map((state, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: state.name,
+    url: `${siteUrl}/${state.slug}`,
+  })),
+};
+---
+<BaseLayout
+  title="US Parks Directory"
+  description="A directory of all fifty US states and their national parks, generated at build time from a Zod-validated JSON dataset.">
+  <JsonLd slot="head" data={jsonLd} />
+
+  <section class="max-w-3xl mx-auto px-4 pt-16 pb-10">
+    <h1 class="text-5xl font-bold tracking-tight text-slate-900">
+      Fifty states, <span class="text-forest-600">one build step</span>.
+    </h1>
+    <p class="mt-5 text-lg text-slate-600 leading-relaxed">
+      Every state and park page on this site is generated at build time from a
+      single JSON dataset. The dataset is validated by Zod, cross-references are
+      checked, and JSON-LD is emitted from the same object the page renders.
+      One source, no drift.
+    </p>
+  </section>
+
+  <section class="max-w-3xl mx-auto px-4 pb-20">
+    <h2 class="text-xl font-semibold text-slate-900 mb-5">All states</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {sortedStates.map((state) => (
+        <StateCard state={state} parkCount={getParksByStateCode(state.code).length} />
+      ))}
+    </div>
+  </section>
+</BaseLayout>

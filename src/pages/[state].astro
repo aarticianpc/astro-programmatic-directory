@@ -1,0 +1,108 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import ParkCard from '../components/ParkCard.astro';
+import JsonLd from '../components/JsonLd.astro';
+import { states, getParksByStateCode } from '../lib/data';
+import type { State } from '../lib/schema';
+
+export async function getStaticPaths() {
+  return states.map((state) => ({
+    params: { state: state.slug },
+    props: { state },
+  }));
+}
+
+interface Props {
+  state: State;
+}
+const { state } = Astro.props;
+const parks = getParksByStateCode(state.code);
+
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? '';
+const stateUrl = `${siteUrl}/${state.slug}`;
+
+const populationFormatted = new Intl.NumberFormat('en-US').format(state.population);
+const areaFormatted = new Intl.NumberFormat('en-US').format(state.areaSqMi);
+
+// Single source of truth: this object drives both the visible page and the JSON-LD.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AdministrativeArea',
+  name: state.name,
+  alternateName: state.code,
+  description: state.description,
+  url: stateUrl,
+  containedInPlace: {
+    '@type': 'Country',
+    name: 'United States',
+    identifier: 'US',
+  },
+  additionalProperty: [
+    { '@type': 'PropertyValue', name: 'capital', value: state.capital },
+    { '@type': 'PropertyValue', name: 'region', value: state.region },
+    { '@type': 'PropertyValue', name: 'population', value: state.population },
+    { '@type': 'PropertyValue', name: 'areaSqMi', value: state.areaSqMi },
+    { '@type': 'PropertyValue', name: 'admittedYear', value: state.admittedYear },
+  ],
+};
+---
+<BaseLayout
+  title={`${state.name} - US Parks Directory`}
+  description={`${state.name} (${state.code}): ${state.description}`}>
+  <JsonLd slot="head" data={jsonLd} />
+
+  <article class="max-w-3xl mx-auto px-4 py-10">
+    <Breadcrumb
+      items={[
+        { label: 'Home', href: '/' },
+        { label: state.name },
+      ]}
+    />
+
+    <header class="mt-6 pb-8 border-b border-slate-200">
+      <div class="flex items-center gap-2 text-xs text-slate-400 mb-3 uppercase tracking-wide">
+        <span class="px-2 py-0.5 bg-slate-100 rounded font-mono font-semibold text-slate-600">
+          {state.code}
+        </span>
+        <span>{state.region}</span>
+      </div>
+      <h1 class="text-4xl font-bold tracking-tight text-slate-900">{state.name}</h1>
+      <p class="mt-3 text-lg text-slate-600 leading-relaxed">{state.description}</p>
+    </header>
+
+    <section class="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="rounded-lg border border-slate-200 p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wide">Capital</div>
+        <div class="text-base font-semibold text-slate-900 mt-1">{state.capital}</div>
+      </div>
+      <div class="rounded-lg border border-slate-200 p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wide">Population</div>
+        <div class="text-base font-semibold text-slate-900 mt-1">{populationFormatted}</div>
+      </div>
+      <div class="rounded-lg border border-slate-200 p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wide">Area (sq mi)</div>
+        <div class="text-base font-semibold text-slate-900 mt-1">{areaFormatted}</div>
+      </div>
+      <div class="rounded-lg border border-slate-200 p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wide">Admitted</div>
+        <div class="text-base font-semibold text-slate-900 mt-1">{state.admittedYear}</div>
+      </div>
+    </section>
+
+    <section class="mt-12">
+      <h2 class="text-xl font-semibold text-slate-900 mb-5">
+        National parks in {state.name}
+      </h2>
+      {parks.length === 0 ? (
+        <p class="text-slate-600">
+          This directory currently lists no national parks for {state.name}.
+        </p>
+      ) : (
+        <div class="grid gap-4 sm:grid-cols-2">
+          {parks.map((park) => <ParkCard park={park} state={state} />)}
+        </div>
+      )}
+    </section>
+  </article>
+</BaseLayout>

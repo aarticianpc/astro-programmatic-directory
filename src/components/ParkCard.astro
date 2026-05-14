@@ -1,0 +1,30 @@
+---
+import type { Park, State } from '../lib/schema';
+
+interface Props {
+  park: Park;
+  state: State;
+}
+const { park, state } = Astro.props;
+
+const areaFormatted = new Intl.NumberFormat('en-US').format(park.areaAcres);
+const truncated =
+  park.description.length > 160
+    ? `${park.description.slice(0, 157).trimEnd()}...`
+    : park.description;
+---
+<a
+  href={`/${state.slug}/${park.slug}`}
+  class="block group rounded-lg border border-slate-200 p-5 hover:border-forest-400 hover:shadow-sm transition-all">
+  <div class="flex items-center gap-2 text-xs text-slate-400 mb-2 uppercase tracking-wide">
+    <span>Est. {park.established}</span>
+    <span aria-hidden="true">&middot;</span>
+    <span>{areaFormatted} acres</span>
+  </div>
+  <h3 class="text-lg font-semibold text-slate-900 group-hover:text-forest-600 transition-colors">
+    {park.name}
+  </h3>
+  <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+    {truncated}
+  </p>
+</a>

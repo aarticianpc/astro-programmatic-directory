@@ -1,0 +1,17 @@
+---
+/**
+ * Renders a JSON-LD <script> block.
+ *
+ * The `data` object is the same one the page reads from for visible content,
+ * so the structured data and the rendered page cannot drift.
+ */
+interface Props {
+  data: Record<string, unknown>;
+}
+const { data } = Astro.props;
+---
+<script
+  type="application/ld+json"
+  is:inline
+  set:html={JSON.stringify(data)}
+/>

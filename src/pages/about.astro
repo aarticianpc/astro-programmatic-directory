@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout
+  title="About - US Parks Directory"
+  description="A demo of programmatic page generation in Astro from a single Zod-validated JSON dataset.">
+  <article class="max-w-3xl mx-auto px-4 py-12">
+    <h1 class="text-3xl font-bold text-slate-900">About this site</h1>
+
+    <h2 class="text-xl font-semibold text-slate-900 mt-8 mb-3">What this is</h2>
+    <p class="text-slate-700 leading-relaxed">
+      A directory of US states and national parks, generated entirely at build
+      time from two JSON files: <code class="font-mono text-sm bg-slate-100 px-1 rounded">src/data/states.json</code>
+      and <code class="font-mono text-sm bg-slate-100 px-1 rounded">src/data/parks.json</code>.
+      Both are validated against Zod schemas at module load. If anything is
+      malformed, the build aborts with a clear error.
+    </p>
+
+    <h2 class="text-xl font-semibold text-slate-900 mt-8 mb-3">How pages are generated</h2>
+    <p class="text-slate-700 leading-relaxed">
+      Astro's <code class="font-mono text-sm bg-slate-100 px-1 rounded">getStaticPaths</code>
+      reads from the typed dataset and emits one URL per state and one URL per
+      park. The route shape <code class="font-mono text-sm bg-slate-100 px-1 rounded">/[state]/[park]</code>
+      mirrors the parent-child relationship in the data, and the cross-reference
+      check (every park's <code class="font-mono text-sm bg-slate-100 px-1 rounded">stateCode</code>
+      must point to a real state) is enforced at module load.
+    </p>
+
+    <h2 class="text-xl font-semibold text-slate-900 mt-8 mb-3">Structured data</h2>
+    <p class="text-slate-700 leading-relaxed">
+      Every page emits JSON-LD generated from the same data object the page
+      renders from. State pages emit <code class="font-mono text-sm bg-slate-100 px-1 rounded">AdministrativeArea</code>;
+      park pages emit <code class="font-mono text-sm bg-slate-100 px-1 rounded">Place</code>
+      with geocoordinates. Because the structured data and the visible content
+      share a source, they cannot drift.
+    </p>
+
+    <h2 class="text-xl font-semibold text-slate-900 mt-8 mb-3">Stack</h2>
+    <ul class="list-disc pl-6 text-slate-700 space-y-1">
+      <li>Astro 5, TypeScript strict mode</li>
+      <li>Zod for schema validation</li>
+      <li>Tailwind 3</li>
+      <li>Cloudflare Pages</li>
+      <li>Lighthouse CI in GitHub Actions</li>
+    </ul>
+  </article>
+</BaseLayout>

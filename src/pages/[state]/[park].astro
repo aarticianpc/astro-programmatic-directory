@@ -1,0 +1,142 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import JsonLd from '../../components/JsonLd.astro';
+import { states, parks, getStateByCode } from '../../lib/data';
+import type { Park, State } from '../../lib/schema';
+
+export async function getStaticPaths() {
+  // Build one route per park, joined with its parent state.
+  // Cross-reference integrity is already validated at module load in data.ts.
+  return parks.map((park) => {
+    const state = getStateByCode(park.stateCode);
+    if (!state) {
+      // Should be unreachable due to module-load assertion, but typed guard.
+      throw new Error(
+        `[getStaticPaths] park ${park.slug} references unknown stateCode ${park.stateCode}`,
+      );
+    }
+    return {
+      params: { state: state.slug, park: park.slug },
+      props: { park, state },
+    };
+  });
+}
+
+interface Props {
+  park: Park;
+  state: State;
+}
+const { park, state } = Astro.props;
+
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? '';
+const parkUrl = `${siteUrl}/${state.slug}/${park.slug}`;
+
+const visitors = new Intl.NumberFormat('en-US').format(park.annualVisitors);
+const acres = new Intl.NumberFormat('en-US').format(park.areaAcres);
+
+// JSON-LD shares this same object with the rendered template below;
+// they cannot drift because they read from the same source.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Place',
+  name: park.name,
+  description: park.description,
+  url: parkUrl,
+  geo: {
+    '@type': 'GeoCoordinates',
+    latitude: park.geo.lat,
+    longitude: park.geo.lng,
+  },
+  containedInPlace: {
+    '@type': 'AdministrativeArea',
+    name: state.name,
+    alternateName: state.code,
+    url: `${siteUrl}/${state.slug}`,
+  },
+  additionalProperty: [
+    { '@type': 'PropertyValue', name: 'established', value: park.established },
+    { '@type': 'PropertyValue', name: 'areaAcres', value: park.areaAcres },
+    { '@type': 'PropertyValue', name: 'annualVisitors', value: park.annualVisitors },
+  ],
+};
+---
+<BaseLayout
+  title={`${park.name} - ${state.name} - US Parks Directory`}
+  description={park.description}>
+  <JsonLd slot="head" data={jsonLd} />
+
+  <article class="max-w-3xl mx-auto px-4 py-10">
+    <Breadcrumb
+      items={[
+        { label: 'Home', href: '/' },
+        { label: state.name, href: `/${state.slug}` },
+        { label: park.name },
+      ]}
+    />
+
+    <header class="mt-6 pb-8 border-b border-slate-200">
+      <div class="flex items-center gap-2 text-xs text-slate-400 mb-3 uppercase tracking-wide">
+        <span>Established {park.established}</span>
+        <span aria-hidden="true">&middot;</span>
+        <span>{acres} acres</span>
+        <span aria-hidden="true">&middot;</span>
+        <span>{visitors} annual visitors</span>
+      </div>
+      <h1 class="text-4xl font-bold tracking-tight text-slate-900">{park.name}</h1>
+      <p class="mt-3 text-lg text-slate-600 leading-relaxed">{park.description}</p>
+    </header>
+
+    <section class="mt-10 grid sm:grid-cols-2 gap-6">
+      <div class="rounded-lg border border-slate-200 p-5">
+        <h2 class="text-sm uppercase tracking-wide text-slate-400 font-semibold">Location</h2>
+        <dl class="mt-3 space-y-2 text-sm">
+          <div class="flex justify-between">
+            <dt class="text-slate-500">State</dt>
+            <dd class="font-medium text-slate-900">
+              <a href={`/${state.slug}`} class="hover:text-forest-600">{state.name}</a>
+            </dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-slate-500">Latitude</dt>
+            <dd class="font-mono text-slate-900">{park.geo.lat.toFixed(4)}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-slate-500">Longitude</dt>
+            <dd class="font-mono text-slate-900">{park.geo.lng.toFixed(4)}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="rounded-lg border border-slate-200 p-5">
+        <h2 class="text-sm uppercase tracking-wide text-slate-400 font-semibold">Stats</h2>
+        <dl class="mt-3 space-y-2 text-sm">
+          <div class="flex justify-between">
+            <dt class="text-slate-500">Established</dt>
+            <dd class="font-medium text-slate-900">{park.established}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-slate-500">Area</dt>
+            <dd class="font-medium text-slate-900">{acres} acres</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-slate-500">Annual visitors</dt>
+            <dd class="font-medium text-slate-900">{visitors}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <h2 class="text-xl font-semibold text-slate-900 mb-4">Highlights</h2>
+      <ul class="grid sm:grid-cols-2 gap-2">
+        {park.highlights.map((h) => (
+          <li class="flex items-start gap-2 text-slate-700">
+            <span class="mt-1.5 inline-block w-1.5 h-1.5 rounded-full bg-forest-600 flex-shrink-0"></span>
+            <span>{h}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </article>
+</BaseLayout>

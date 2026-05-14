@@ -9,7 +9,7 @@ interface Props {
 const { items } = Astro.props;
 ---
 <nav aria-label="Breadcrumb" class="text-sm">
-  <ol class="flex flex-wrap items-center gap-2 text-slate-400">
+  <ol class="flex flex-wrap items-center gap-2 text-slate-600">
     {items.map((item, idx) => (
       <li class="flex items-center gap-2">
         {item.href ? (
